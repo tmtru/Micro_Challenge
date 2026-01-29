@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  # Nginx Reverse Proxy + Frontend
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    container_name: ctf-nginx
+    ports:
+      - "8080:80"
+    depends_on:
+      - app1
+      - app2
+    networks:
+      - ctf-network
+    environment:
+      - NGINX_HOST=localhost
+      - NGINX_PORT=80
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # App1: User Profiles Service (Safe)
+  app1:
+    build:
+      context: ./app1
+      dockerfile: Dockerfile
+    container_name: ctf-app1
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - DB_PATH=/data/app1.db
+    volumes:
+      - app1_data:/data
+    networks:
+      - ctf-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # App2: Notes Service (Vulnerable to SQLi)
+  app2:
+    build:
+      context: ./app2
+      dockerfile: Dockerfile
+    container_name: ctf-app2
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+      - DB_PATH=/data/app2.db
+    volumes:
+      - app2_data:/data
+    networks:
+      - ctf-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+networks:
+  ctf-network:
+    driver: bridge
+
+volumes:
+  app1_data:
+    driver: local
+  app2_data:
+    driver: local

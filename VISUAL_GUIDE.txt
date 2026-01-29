@@ -1,0 +1,232 @@
+
+═══════════════════════════════════════════════════════════════
+  🎯 CTF MICROSERVICES CHALLENGE - VISUAL GUIDE
+═══════════════════════════════════════════════════════════════
+
+┌─────────────────────────────────────────────────────────────┐
+│  📋 QUICK START - 3 STEPS                                   │
+└─────────────────────────────────────────────────────────────┘
+
+  Step 1: Build                Step 2: Run                Step 3: Exploit
+  ┌──────────┐                ┌──────────┐               ┌──────────┐
+  │ docker   │                │ docker   │               │  Open    │
+  │  build   │───────────────▶│   run    │──────────────▶│ Browser  │
+  └──────────┘                └──────────┘               └──────────┘
+       │                            │                          │
+       │                            │                          ▼
+       ▼                            ▼                   http://localhost:8080
+  Create image             Start container              Find the FLAG!
+
+
+┌─────────────────────────────────────────────────────────────┐
+│  🏗️  ARCHITECTURE - SINGLE CONTAINER                        │
+└─────────────────────────────────────────────────────────────┘
+
+    ╔═══════════════════════════════════════════════════════╗
+    ║         🐳 Docker Container (Port 8080)               ║
+    ║                                                       ║
+    ║  ┌─────────────────────────────────────────────────┐ ║
+    ║  │  👨‍💼 Supervisord (Process Manager)              │ ║
+    ║  └─────────────────────────────────────────────────┘ ║
+    ║         │              │              │               ║
+    ║    ┌────┴────┐    ┌────┴────┐   ┌────┴────┐         ║
+    ║    │         │    │         │   │         │         ║
+    ║    │  Nginx  │    │  App1   │   │  App2   │         ║
+    ║    │  :8080  │    │  :3001  │   │  :3002  │         ║
+    ║    │         │    │  ✅ SAFE│   │  ⚠️ VULN │         ║
+    ║    └────┬────┘    └────┬────┘   └────┬────┘         ║
+    ║         │              │             │               ║
+    ║         │         ┌────▼────┐   ┌────▼────┐         ║
+    ║         │         │ SQLite  │   │ SQLite  │         ║
+    ║         │         │  DB1    │   │  DB2    │         ║
+    ║         │         │ users   │   │ notes   │         ║
+    ║         │         │         │   │ + FLAG  │         ║
+    ║         │         └─────────┘   └─────────┘         ║
+    ║         │                                            ║
+    ║    Proxy to:                                         ║
+    ║    /api/app1/* ─────────────────▶ App1:3001         ║
+    ║    /api/app2/* ─────────────────▶ App2:3002         ║
+    ╚═══════════════════════════════════════════════════════╝
+                          │
+                          ▼
+              http://localhost:8080
+
+
+┌─────────────────────────────────────────────────────────────┐
+│  🔓 EXPLOITATION FLOW                                        │
+└─────────────────────────────────────────────────────────────┘
+
+  1. Access Frontend          2. Test Safe Service      
+     ┌──────────┐               ┌──────────┐           
+     │  Browser │               │   App1   │           
+     │          │──────────────▶│  (Safe)  │           
+     │localhost │               │  Users   │           
+     │  :8080   │               └──────────┘           
+     └──────────┘                     │                
+          │                           ▼                
+          │                   Returns user data        
+          │                   No vulnerabilities       
+          │                                            
+          ▼                                            
+  3. Exploit Vulnerable       4. Get FLAG!             
+     ┌──────────┐               ┌──────────┐          
+     │   App2   │               │   FLAG   │          
+     │ (Vuln)   │◀──SQLi───────│  Found!  │          
+     │  Notes   │               │  🎉      │          
+     └──────────┘               └──────────┘          
+
+
+┌─────────────────────────────────────────────────────────────┐
+│  ⚡ COMMAND CHEAT SHEET                                      │
+└─────────────────────────────────────────────────────────────┘
+
+  BUILD:
+  ┌────────────────────────────────────────────────────────┐
+  │ docker build -t ctf-microservices:latest .             │
+  └────────────────────────────────────────────────────────┘
+
+  RUN:
+  ┌────────────────────────────────────────────────────────┐
+  │ docker run -d \                                        │
+  │   --name ctf-challenge \                               │
+  │   -p 8080:8080 \                                       │
+  │   -v ctf_data:/data \                                  │
+  │   ctf-microservices:latest                             │
+  └────────────────────────────────────────────────────────┘
+
+  LOGS:
+  ┌────────────────────────────────────────────────────────┐
+  │ docker logs -f ctf-challenge                           │
+  └────────────────────────────────────────────────────────┘
+
+  STOP:
+  ┌────────────────────────────────────────────────────────┐
+  │ docker stop ctf-challenge                              │
+  └────────────────────────────────────────────────────────┘
+
+  REMOVE:
+  ┌────────────────────────────────────────────────────────┐
+  │ docker rm -f ctf-challenge                             │
+  │ docker rmi ctf-microservices:latest                    │
+  └────────────────────────────────────────────────────────┘
+
+
+┌─────────────────────────────────────────────────────────────┐
+│  🎯 SQL INJECTION PAYLOADS                                   │
+└─────────────────────────────────────────────────────────────┘
+
+  Payload 1: Boolean-based
+  ┌────────────────────────────────────────────────────────┐
+  │ http://localhost:8080/api/app2/note?id=1 OR 1=1        │
+  └────────────────────────────────────────────────────────┘
+        │
+        ▼
+  Returns ALL notes (including FLAG)
+
+
+  Payload 2: UNION-based
+  ┌────────────────────────────────────────────────────────┐
+  │ id=999 UNION SELECT id, title, content, author,       │
+  │                     created_at FROM notes--            │
+  └────────────────────────────────────────────────────────┘
+        │
+        ▼
+  Combines results, extracts all data
+
+
+  Payload 3: String-based
+  ┌────────────────────────────────────────────────────────┐
+  │ id=1' OR '1'='1                                        │
+  └────────────────────────────────────────────────────────┘
+        │
+        ▼
+  Bypasses string-based filters
+
+
+┌─────────────────────────────────────────────────────────────┐
+│  🎉 SUCCESS INDICATORS                                       │
+└─────────────────────────────────────────────────────────────┘
+
+  ✅ Container Running:
+     $ docker ps
+     STATUS: Up X seconds
+
+  ✅ Services Healthy:
+     $ docker exec -it ctf-challenge supervisorctl status
+     app1    RUNNING
+     app2    RUNNING
+     nginx   RUNNING
+
+  ✅ Frontend Accessible:
+     Browser: http://localhost:8080
+     Shows: Two panels (App1 & App2)
+
+  ✅ FLAG Found:
+     Response contains:
+     "content": "FLAG{SQLi_Is_Dangerous_Use_Prepared_Statements!}"
+
+
+┌─────────────────────────────────────────────────────────────┐
+│  📚 FILE STRUCTURE                                           │
+└─────────────────────────────────────────────────────────────┘
+
+  ctf-microservices/
+  ├── 🐳 Dockerfile ........................ Single container
+  ├── 🐳 docker-compose.yml ................ Multi-container
+  ├── ⚙️  supervisord.conf .................. Process manager
+  │
+  ├── 📱 app1/ ............................. Safe service
+  │   ├── index.js (✅ Parameterized)
+  │   └── package.json
+  │
+  ├── 📱 app2/ ............................. Vulnerable service
+  │   ├── index.js (⚠️  SQLi)
+  │   └── package.json
+  │
+  ├── 🎨 frontend/
+  │   └── index.html ....................... Beautiful UI
+  │
+  ├── 🌐 nginx/
+  │   └── nginx.conf ....................... Reverse proxy
+  │
+  └── 📚 Documentation:
+      ├── README.md ........................ Full docs
+      ├── README-SINGLE-CONTAINER.md ....... This approach
+      ├── DEPLOYMENT.md .................... All methods
+      ├── EXPLOITATION_GUIDE.md ............ How to exploit
+      ├── QUICKSTART.md .................... Quick ref
+      └── VISUAL_GUIDE.txt ................. This file
+
+
+┌─────────────────────────────────────────────────────────────┐
+│  🛠️  TROUBLESHOOTING                                         │
+└─────────────────────────────────────────────────────────────┘
+
+  Problem: Port 8080 in use
+  Solution:
+  ┌────────────────────────────────────────────────────────┐
+  │ docker run -d --name ctf-challenge \                   │
+  │   -p 9090:8080 ctf-microservices                       │
+  │ # Access: http://localhost:9090                        │
+  └────────────────────────────────────────────────────────┘
+
+  Problem: Container won't start
+  Solution:
+  ┌────────────────────────────────────────────────────────┐
+  │ docker logs ctf-challenge                              │
+  │ docker rm -f ctf-challenge                             │
+  │ docker build --no-cache -t ctf-microservices .         │
+  └────────────────────────────────────────────────────────┘
+
+  Problem: Database not initialized
+  Solution:
+  ┌────────────────────────────────────────────────────────┐
+  │ docker rm -f ctf-challenge                             │
+  │ docker volume rm ctf_data                              │
+  │ docker run -d --name ctf-challenge ...                 │
+  └────────────────────────────────────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════
+  🎊 Ready to start? Run: .\build-and-run.ps1
+═══════════════════════════════════════════════════════════════

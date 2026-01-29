@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTF Microservices Challenge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 40px;
+        }
+
+        .section {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 25px;
+            background: #f9f9f9;
+        }
+
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result-box {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .result-box.error {
+            background: #ffebee;
+            border-color: #f44336;
+            color: #c62828;
+        }
+
+        .result-box.success {
+            background: #e8f5e9;
+            border-color: #4caf50;
+            color: #2e7d32;
+        }
+
+        .loading {
+            color: #667eea;
+            font-style: italic;
+        }
+
+        .flag-warning {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 20px;
+            color: #856404;
+        }
+
+        .flag-warning strong {
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .hint {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 3px;
+            color: #0d47a1;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .status-ok {
+            background: #4caf50;
+        }
+
+        .status-vuln {
+            background: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏢 Corporate Portal</h1>
+            <p>Employee Management System v2.1.3</p>
+        </header>
+
+        <div class="content">
+            <!-- Section 1: User Profiles -->
+            <div class="section">
+                <h2>👤 User Directory</h2>
+
+                <div class="input-group">
+                    <input type="number" id="userId" value="1" min="1" placeholder="Employee ID">
+                    <button onclick="loadUser()">Search</button>
+                    <button onclick="listAllUsers()">List All</button>
+                </div>
+
+                <div id="userResult" class="result-box"></div>
+            </div>
+
+            <!-- Section 2: Announcements -->
+            <div class="section">
+                <h2>📢 Company News</h2>
+                
+                <div class="result-box success">
+                    <strong>Latest Updates:</strong><br><br>
+                    • Q4 2025 Performance Review - Dec 15<br>
+                    • Holiday Schedule Posted<br>
+                    • New Security Policy Effective Jan 1<br><br>
+                    
+                    <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #ddd;">
+                        <small style="color: #999;">© 2025 Corporate Portal. All rights reserved.</small><br>
+                        <div style="display: none;">
+                            <a href="notes.html">.</a>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        // App1: Load single user
+        async function loadUser() {
+            const userId = document.getElementById('userId').value || 1;
+            const resultBox = document.getElementById('userResult');
+            resultBox.innerHTML = '<span class="loading">Loading...</span>';
+
+            try {
+                const response = await fetch(`${API_BASE}/app1/user?id=${encodeURIComponent(userId)}`);
+                const data = await response.json();
+                resultBox.className = 'result-box success';
+                resultBox.innerHTML = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultBox.className = 'result-box error';
+                resultBox.innerHTML = `Error: ${error.message}`;
+            }
+        }
+
+        async function listAllUsers() {
+            const resultBox = document.getElementById('userResult');
+            resultBox.innerHTML = '<span class="loading">Loading...</span>';
+
+            try {
+                const response = await fetch(`${API_BASE}/app1/users`);
+                const data = await response.json();
+                resultBox.className = 'result-box success';
+                resultBox.innerHTML = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultBox.className = 'result-box error';
+                resultBox.innerHTML = `Error: ${error.message}`;
+            }
+        }
+
+        // Load initial data on page load
+        window.addEventListener('load', () => {
+            console.log('Corporate Portal v2.1.3 - Employee Management System');
+            loadUser();
+        });
+
+        // Enter key support
+        document.getElementById('userId').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') loadUser();
+        });
+    </script>
+</body>
+</html>

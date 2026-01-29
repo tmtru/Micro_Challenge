@@ -1,0 +1,18 @@
+{
+  "name": "ctf-app1-profiles",
+  "version": "1.0.0",
+  "description": "CTF App1 - User Profiles Service (Safe)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "sqlite3": "^5.1.6",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
